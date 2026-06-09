@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Pocket Bot LIVE</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:#060c18;color:#b8d0e8;font-family:'Courier New',monospace;direction:rtl;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:12px 11px}
+  button{cursor:pointer;border:none;outline:none;font-family:inherit}
+  .wrap{width:100%;max-width:460px}
+  /* Header */
+  .hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  .hdr-title{font-size:14px;font-weight:900;color:#00e5a0;letter-spacing:2px}
+  .hdr-sub{font-size:9px;color:#1a3550;margin-top:2px}
+  .hdr-bal{font-size:19px;font-weight:900;color:#f0b429;text-align:left}
+  .hdr-bal-lbl{font-size:8px;color:#1a3550;text-align:center}
+  /* Assets */
+  .assets{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;margin-bottom:8px}
+  .asset-btn{padding:5px 11px;border-radius:18px;font-size:10px;font-weight:700;transition:all .2s}
+  .asset-btn.active{background:#00e5a0;color:#060c18}
+  .asset-btn:not(.active){background:#0d1828;color:#1e4060}
+  /* Ticker */
+  .ticker{background:#0d1828;border-radius:10px;padding:8px 14px;margin-bottom:8px;border:1px solid #0d1e30;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .tk-item{text-align:center}
+  .tk-lbl{font-size:8px;color:#1a3550}
+  .tk-val{font-size:13px;font-weight:900}
+  .divider{width:1px;height:28px;background:#0d1e30}
+  /* Chart */
+  .chart-wrap{border-radius:12px;overflow:hidden;border:1px solid #0d1e30;margin-bottom:8px}
+  .chart-hdr{background:#080f1c;padding:5px 10px;display:flex;gap:8px;font-size:8px;align-items:center;flex-wrap:wrap}
+  canvas#chart{width:100%;height:210px;display:block}
+  /* Status indicators */
+  .live-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#00e5a0;margin-left:4px;animation:pulse 1.5s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+  /* Checklist */
+  .checks{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+  .check-item{padding:3px 10px;border-radius:8px;font-size:10px;font-weight:700}
+  /* Signal card */
+  .sig-card{border-radius:18px;padding:16px;text-align:center;margin-bottom:10px}
+  .sig-idle{background:#0d1828;border:2px solid #0d1e30}
+  .sig-loading{background:#0d1828;border:2px dashed #0d1e30}
+  .sig-error{background:#0d1828;border:2px solid #ff4d6d30}
+  .sig-wait{background:#0d1828;border:2px dashed #1e4060}
+  .sig-call{background:linear-gradient(160deg,#001a10,#000c08);border:3px solid #00e5a0;box-shadow:0 0 50px #00e5a022}
+  .sig-put{background:linear-gradient(160deg,#200010,#100008);border:3px solid #ff4d6d;box-shadow:0 0 50px #ff4d6d22}
+  .sig-active-call{background:linear-gradient(160deg,#001a10,#000c08);border:2px solid #00e5a050}
+  .sig-active-put{background:linear-gradient(160deg,#1a0010,#0c0008);border:2px solid #ff4d6d50}
+  /* Score bar */
+  .score-bar-wrap{background:#ffffff08;border-radius:10px;padding:8px 12px;margin-bottom:10px}
+  .score-bar-track{background:#060c18;border-radius:5px;height:10px;overflow:hidden}
+  .score-bar-fill{height:100%;border-radius:5px;transition:width .5s}
+  /* Reasons */
+  .reasons{background:#ffffff05;border-radius:10px;padding:8px 12px;text-align:right;margin-bottom:8px}
+  .reason-item{font-size:10px;padding:3px 0;border-bottom:1px solid #0a0f1a}
+  /* Settings */
+  .settings{background:#0d1828;border-radius:14px;padding:10px 12px;margin-bottom:10px;border:1px solid #0d1e30}
+  .settings-lbl{font-size:8px;color:#1a3550;margin-bottom:5px}
+  .btn-row{display:flex;gap:6px;margin-bottom:0}
+  .dur-btn,.amt-btn{flex:1;padding:8px 0;border-radius:9px;font-size:12px;font-weight:900;transition:all .2s}
+  .dur-btn.active,.amt-btn.active{background:#f0b429;color:#060c18}
+  .dur-btn:not(.active),.amt-btn:not(.active){background:#060c18;color:#1e4060}
+  /* Main buttons */
+  .main-btns{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+  .start-btn{padding:12px;border-radius:12px;font-size:13px;font-weight:900;letter-spacing:2px;width:100%}
+  .trade-row{display:flex;gap:8px}
+  .call-btn,.put-btn{flex:1;padding:16px;border-radius:12px;font-size:20px;font-weight:900;letter-spacing:2px;transition:all .2s}
+  .call-btn.active{background:linear-gradient(135deg,#00e5a0,#00a060);color:#060c18;box-shadow:0 0 30px #00e5a055;border:3px solid #00e5a0}
+  .call-btn:not(.active){background:#0d1828;color:#1a3550;border:2px solid #0d1e30}
+  .put-btn.active{background:linear-gradient(135deg,#ff4d6d,#cc2244);color:#fff;box-shadow:0 0 30px #ff4d6d55;border:3px solid #ff4d6d}
+  .put-btn:not(.active){background:#0d1828;color:#1a3550;border:2px solid #0d1e30}
+  /* History */
+  .history{background:#0d1828;border-radius:14px;padding:10px 12px;border:1px solid #0d1e30;margin-bottom:10px}
+  .hist-stats{display:flex;justify-content:space-around;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid #060c18}
+  .hist-stat-val{font-size:15px;font-weight:900;text-align:center}
+  .hist-stat-lbl{font-size:8px;color:#1a3550;text-align:center}
+  .hist-row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #060c18;font-size:10px;align-items:center}
+  /* Progress bar */
+  .prog-track{background:#0a0f1a;border-radius:8px;height:8px;overflow:hidden;margin-bottom:8px}
+  .prog-fill{height:100%;border-radius:8px;transition:width .5s}
+  /* Disclaimer */
+  .disc{background:rgba(255,153,68,.05);border-radius:10px;padding:8px 12px;border:1px solid rgba(255,153,68,.1);margin-top:4px}
+  .disc p{font-size:9px;color:#ff994466;line-height:1.6}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <!-- HEADER -->
+  <div class="hdr">
+    <div>
+      <div class="hdr-title">◈ POCKET BOT LIVE</div>
+      <div class="hdr-sub" id="statusLabel">اضغط START لجلب البيانات الحقيقية</div>
+    </div>
+    <div>
+      <div class="hdr-bal" id="balanceDisplay">$1000.00</div>
+      <div class="hdr-bal-lbl">الرصيد</div>
+    </div>
+  </div>
+
+  <!-- ASSETS -->
+  <div class="assets" id="assetBtns"></div>
+
+  <!-- LIVE TICKER -->
+  <div class="ticker" id="ticker" style="display:none">
+    <div class="tk-item">
+      <div class="tk-lbl">السعر <span class="live-dot"></span></div>
+      <div class="tk-val" id="livePrice" style="color:#f0b429;font-size:18px">—</div>
+    </div>
+    <div class="divider"></div>
+    <div class="tk-item"><div class="tk-lbl">الترند</div><div class="tk-val" id="trendVal">—</div></div>
+    <div class="tk-item"><div class="tk-lbl">RSI</div><div class="tk-val" id="rsiVal">—</div></div>
+    <div class="tk-item"><div class="tk-lbl">Stoch</div><div class="tk-val" id="stochVal">—</div></div>
+    <div class="tk-item"><div class="tk-lbl">MACD</div><div class="tk-val" id="macdVal">—</div></div>
+    <div class="tk-item" style="margin-right:auto"><div class="tk-lbl">نقاط</div><div class="tk-val" id="scorePreview" style="color:#7eb8f7">0/10</div></div>
+  </div>
+
+  <!-- CHART -->
+  <div class="chart-wrap">
+    <div class="chart-hdr">
+      <span style="color:#f0b42999">━ EMA8</span>
+      <span style="color:#7eb8f799">━ EMA21</span>
+      <span style="color:#9d7ef766">━ EMA50</span>
+      <span style="color:#00e5a044">▬ دعم</span>
+      <span style="color:#ff4d6d44">▬ مقاومة</span>
+      <span id="chartTrend" style="font-weight:900;margin-right:auto">—</span>
+      <span style="color:#1e4060" id="chartInterval">1m</span>
+    </div>
+    <canvas id="chart"></canvas>
+  </div>
+
+  <!-- SIGNAL CARD -->
+  <div id="sigCard" class="sig-card sig-idle">
+    <div style="font-size:40px;margin-bottom:6px">📡</div>
+    <div style="font-size:17px;font-weight:900;color:#1e4060">اضغط START</div>
+    <div style="font-size:10px;color:#1a3550;margin-top:6px">يجلب بيانات حقيقية من Binance</div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="settings">
+    <div style="margin-bottom:8px">
+      <div class="settings-lbl">⏱ مدة الصفقة</div>
+      <div class="btn-row" id="durBtns">
+        <button class="dur-btn active" data-val="1">1 دق</button>
+        <button class="dur-btn" data-val="3">3 دق</button>
+        <button class="dur-btn" data-val="5">5 دق</button>
+      </div>
+    </div>
+    <div>
+      <div class="settings-lbl">💵 المبلغ</div>
+      <div class="btn-row" id="amtBtns">
+        <button class="amt-btn" data-val="5">$5</button>
+        <button class="amt-btn active" data-val="10">$10</button>
+        <button class="amt-btn" data-val="25">$25</button>
+        <button class="amt-btn" data-val="50">$50</button>
+        <button class="amt-btn" data-val="100">$100</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BUTTONS -->
+  <div class="main-btns">
+    <button class="start-btn" id="startBtn" style="background:#00e5a0;color:#060c18;box-shadow:0 0 22px #00e5a040" onclick="toggleStart()">
+      📡  START — بيانات حقيقية
+    </button>
+    <div class="trade-row">
+      <button class="call-btn" id="callBtn" onclick="placeTrade('CALL')">↑ CALL</button>
+      <button class="put-btn"  id="putBtn"  onclick="placeTrade('PUT')">↓ PUT</button>
+    </div>
+  </div>
+
+  <!-- HISTORY -->
+  <div class="history" id="historySection" style="display:none">
+    <div class="hist-stats" id="histStats"></div>
+    <div id="histRows"></div>
+  </div>
+
+  <div class="disc"><p>⚠ الإشارات للمساعدة فقط — طبّقها يدوياً على Pocket Option | التداول فيه مخاطر</p></div>
+</div>
+
+<script>
+// ═══════════════════════════════════════
+//  CONFIG
+// ═══════════════════════════════════════
+const ASSETS = {
+  "BTC/USD": { symbol:"BTCUSDT", payout:88, dec:2,  label:"Bitcoin",  type:"crypto" },
+  "ETH/USD": { symbol:"ETHUSDT", payout:85, dec:2,  label:"Ethereum", type:"crypto" },
+  "BNB/USD": { symbol:"BNBUSDT", payout:83, dec:3,  label:"BNB",      type:"crypto" },
+  "SOL/USD": { symbol:"SOLUSDT", payout:84, dec:3,  label:"Solana",   type:"crypto" },
+  "EUR/USD": { symbol:"EURUSDT", payout:82, dec:5,  label:"Euro",     type:"forex"  },
+  "GBP/USD": { symbol:"GBPUSDT", payout:80, dec:5,  label:"Pound",    type:"forex"  },
+};
+
+// ═══════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════
+let state = {
+  asset:    "BTC/USD",
+  balance:  1000,
+  amount:   10,
+  duration: 1,
+  status:   "idle",   // idle | loading | live | error
+  candles:  [],
+  livePrice: null,
+  lockedSig: null,
+  nextSig:   null,
+  activeTrade: null,
+  history:  [],
+  liveAnalysis: null,
+};
+let ws         = null;
+let fetchTimer = null;
+let countTimer = null;
+
+// ═══════════════════════════════════════
+//  INDICATORS
+// ═══════════════════════════════════════
+function ema(prices, p) {
+  if (prices.length < p) return prices.map(() => null);
+  const k = 2 / (p + 1);
+  let v = prices.slice(0, p).reduce((a,b)=>a+b,0) / p;
+  return prices.map((x,i) => { if(i<p-1)return null; v=x*k+v*(1-k); return v; });
+}
+function rsi(prices, p=14) {
+  return prices.map((_,i) => {
+    if (i<p) return null;
+    const sl=prices.slice(i-p,i+1); let g=0,l=0;
+    for(let j=1;j<sl.length;j++){const d=sl[j]-sl[j-1]; d>0?g+=d:l-=d;}
+    g/=p; l/=p; return l===0?100:100-100/(1+g/l);
+  });
+}
+function stoch(candles, p=14) {
+  const raw=candles.map((_,i)=>{
+    if(i<p-1)return null;
+    const sl=candles.slice(i-p+1,i+1);
+    const hi=Math.max(...sl.map(c=>c.high)),lo=Math.min(...sl.map(c=>c.low));
+    return hi===lo?50:((candles[i].close-lo)/(hi-lo))*100;
+  });
+  return raw.map((v,i)=>{
+    if(!v||i<2)return null;
+    const sl=[raw[i-2],raw[i-1],raw[i]].filter(x=>x!==null);
+    return sl.length===3?sl.reduce((a,b)=>a+b)/3:null;
+  });
+}
+function bb(prices, p=20) {
+  return prices.map((_,i)=>{
+    if(i<p-1)return null;
+    const sl=prices.slice(i-p+1,i+1);
+    const m=sl.reduce((a,b)=>a+b)/p;
+    const sd=Math.sqrt(sl.reduce((a,b)=>a+(b-m)**2,0)/p);
+    return {upper:m+2*sd,lower:m-2*sd,mid:m};
+  });
+}
+function macd(prices) {
+  const e12=ema(prices,12), e26=ema(prices,26);
+  const line=prices.map((_,i)=>(e12[i]!==null&&e26[i]!==null)?e12[i]-e26[i]:null);
+  const valid=line.filter(x=>x!==null);
+  const sig9=ema(valid,9); let si=0;
+  return line.map(v=>{
+    if(v===null)return{line:null,signal:null,hist:null};
+    const s=sig9[si++]??null;
+    return{line:v,signal:s,hist:s!==null?v-s:null};
+  });
+}
+function findSR(candles, swing=6) {
+  const rH=[],rL=[];
+  for(let i=swing;i<candles.length-swing;i++){
+    const sl=candles.slice(i-swing,i+swing+1);
+    const mH=Math.max(...sl.map(c=>c.high)),mL=Math.min(...sl.map(c=>c.low));
+    if(candles[i].high>=mH*.9999)rH.push({price:candles[i].high});
+    if(candles[i].low<=mL*1.0001)rL.push({price:candles[i].low});
+  }
+  const cluster=arr=>{
+    const z=[];
+    arr.forEach(p=>{
+      const f=z.find(x=>Math.abs(x.price-p.price)/p.price<.003);
+      if(f){f.strength++;f.price=(f.price*(f.strength-1)+p.price)/f.strength;}
+      else z.push({price:p.price,strength:1});
+    });
+    return z.sort((a,b)=>b.strength-a.strength);
+  };
+  return{resistance:cluster(rH).slice(0,5),support:cluster(rL).slice(0,5)};
+}
+function patterns(candles) {
+  const n=candles.length-1;
+  const c0=candles[n],c1=candles[n-1],c2=n>=2?candles[n-2]:null;
+  if(!c0||!c1)return[];
+  const body=c=>Math.abs(c.close-c.open);
+  const lW=c=>Math.min(c.open,c.close)-c.low;
+  const uW=c=>c.high-Math.max(c.open,c.close);
+  const rng=c=>c.high-c.low;
+  const out=[];
+  if(c1.close<c1.open&&c0.close>c0.open&&c0.open<=c1.close&&c0.close>=c1.open&&body(c0)>body(c1)*1.05)
+    out.push({name:"Bullish Engulfing 🕯",bull:true,w:2.5});
+  if(c1.close>c1.open&&c0.close<c0.open&&c0.open>=c1.close&&c0.close<=c1.open&&body(c0)>body(c1)*1.05)
+    out.push({name:"Bearish Engulfing 🕯",bull:false,w:2.5});
+  if(c0.close>c0.open&&lW(c0)>=body(c0)*2.2&&uW(c0)<body(c0)*.5&&rng(c0)>0)
+    out.push({name:"Hammer 🔨",bull:true,w:2});
+  if(c0.close<c0.open&&uW(c0)>=body(c0)*2.2&&lW(c0)<body(c0)*.5&&rng(c0)>0)
+    out.push({name:"Shooting Star ⭐",bull:false,w:2});
+  if(c2&&c2.close<c2.open&&body(c1)<body(c2)*.35&&c0.close>c0.open&&c0.close>(c2.open+c2.close)/2)
+    out.push({name:"Morning Star 🌅",bull:true,w:3});
+  if(c2&&c2.close>c2.open&&body(c1)<body(c2)*.35&&c0.close<c0.open&&c0.close<(c2.open+c2.close)/2)
+    out.push({name:"Evening Star 🌙",bull:false,w:3});
+  if(lW(c0)>rng(c0)*.65&&body(c0)<rng(c0)*.2)out.push({name:"Bullish Pin Bar 📌",bull:true,w:2});
+  if(uW(c0)>rng(c0)*.65&&body(c0)<rng(c0)*.2)out.push({name:"Bearish Pin Bar 📌",bull:false,w:2});
+  return out;
+}
+
+// ═══════════════════════════════════════
+//  ANALYZE
+// ═══════════════════════════════════════
+function analyze(candles) {
+  if(!candles||candles.length<60)return null;
+  const closes=candles.map(c=>c.close), n=candles.length-1, price=closes[n];
+  const e8=ema(closes,8),e21=ema(closes,21),e50=ema(closes,50),e100=ema(closes,100);
+  const R=rsi(closes,14), S=stoch(candles,14), B=bb(closes,20), M=macd(closes);
+  const E8=e8[n],E8p=e8[n-1],E21=e21[n],E21p=e21[n-1],E50=e50[n],E100=e100[n];
+  const Rn=R[n],Rp=R[n-1],Sn=S[n],Sp=S[n-1],Bn=B[n],Mn=M[n],Mp=M[n-1];
+  if(!E8||!E21||!E50||!Rn||!Sn||!Bn||!Mn.line)return null;
+  const sr=findSR(candles,6), pts=patterns(candles);
+  const bigUp=E100?E50>E100:E21>E50, bigDn=E100?E50<E100:E21<E50;
+  const shUp=E8>E21&&E21>E50, shDn=E8<E21&&E21<E50;
+  const tBull=bigUp&&shUp, tBear=bigDn&&shDn;
+  const THR=.004;
+  const nSups=sr.support.filter(s=>s.strength>=2&&Math.abs(price-s.price)/price<THR);
+  const nRess=sr.resistance.filter(r=>r.strength>=2&&Math.abs(price-r.price)/price<THR);
+  const bSup=nSups.sort((a,b)=>b.strength-a.strength)[0];
+  const bRes=nRess.sort((a,b)=>b.strength-a.strength)[0];
+  const mCrossUp=Mp.hist!==null&&Mn.hist!==null&&Mp.hist<0&&Mn.hist>=0;
+  const mCrossDn=Mp.hist!==null&&Mn.hist!==null&&Mp.hist>0&&Mn.hist<=0;
+  let cS=0,pS=0; const cR=[],pR=[];
+  if(tBull){cS+=3;cR.push("📈 ترند صاعد — EMA8>21>50>100");}
+  if(tBear){pS+=3;pR.push("📉 ترند هابط — EMA8<21<50<100");}
+  if(E8p&&E21p&&E8p<=E21p&&E8>E21){cS+=1.5;cR.push("✅ تقاطع EMA صاعد جديد");}
+  if(E8p&&E21p&&E8p>=E21p&&E8<E21){pS+=1.5;pR.push("✅ تقاطع EMA هابط جديد");}
+  if(bSup){cS+=2.5;cR.push("🏗 دعم قوي "+bSup.price.toFixed(4)+" ("+bSup.strength+" لمسة)");}
+  if(bRes){pS+=2.5;pR.push("🏗 مقاومة قوية "+bRes.price.toFixed(4)+" ("+bRes.strength+" لمسة)");}
+  if(Rn<35&&Rp!==null&&Rn>Rp){cS+=2;cR.push("✅ RSI "+Rn.toFixed(1)+" خروج تشبع بيعي");}
+  if(Rn>65&&Rp!==null&&Rn<Rp){pS+=2;pR.push("✅ RSI "+Rn.toFixed(1)+" خروج تشبع شرائي");}
+  if(Rn<45&&tBull)cS+=.5; if(Rn>55&&tBear)pS+=.5;
+  if(Sn<25&&Sp!==null&&Sn>Sp){cS+=2;cR.push("✅ Stoch "+Sn.toFixed(1)+" صعود من تشبع");}
+  if(Sn>75&&Sp!==null&&Sn<Sp){pS+=2;pR.push("✅ Stoch "+Sn.toFixed(1)+" هبوط من تشبع");}
+  if(mCrossUp){cS+=1.5;cR.push("✅ MACD تقاطع صاعد");}
+  if(mCrossDn){pS+=1.5;pR.push("✅ MACD تقاطع هابط");}
+  if(Mn.line>0&&tBull)cS+=.5; if(Mn.line<0&&tBear)pS+=.5;
+  if(price<=Bn.lower*1.002){cS+=1;cR.push("✅ سعر عند BB السفلي");}
+  if(price>=Bn.upper*.998){pS+=1;pR.push("✅ سعر عند BB العلوي");}
+  const bPts=pts.filter(p=>p.bull===true), ePts=pts.filter(p=>p.bull===false);
+  if(bPts.length){const p=bPts[0];cS+=p.w;cR.push("🕯 "+p.name);}
+  if(ePts.length){const p=ePts[0];pS+=p.w;pR.push("🕯 "+p.name);}
+  const HIGH=7;
+  let dir="WAIT",score=0,reasons=[],conf=0,waitMsg="";
+  const callOk=tBull&&(bSup||bPts.length>0)&&cS>=HIGH&&cS>pS+2;
+  const putOk=tBear&&(bRes||ePts.length>0)&&pS>=HIGH&&pS>cS+2;
+  if(callOk){dir="CALL";score=+cS.toFixed(1);reasons=cR;conf=Math.min(98,Math.round(72+(score/13)*26));}
+  else if(putOk){dir="PUT";score=+pS.toFixed(1);reasons=pR;conf=Math.min(98,Math.round(72+(score/13)*26));}
+  else{
+    if(!tBull&&!tBear)waitMsg="⏳ لا يوجد ترند واضح — السوق جانبي";
+    else if(tBull&&!bSup)waitMsg="⏳ ترند صاعد ✓ — ننتظر الدعم القريب";
+    else if(tBear&&!bRes)waitMsg="⏳ ترند هابط ✓ — ننتظر المقاومة القريبة";
+    else if(Math.max(cS,pS)<HIGH)waitMsg="⏳ نقاط "+Math.max(cS,pS).toFixed(1)+"/10 — تحتاج 7+";
+    else waitMsg="⏳ تعارض في الإشارات — انتظر";
+  }
+  return{dir,score,conf,reasons,waitMsg,cS:+cS.toFixed(1),pS:+pS.toFixed(1),
+    tBull,tBear,rsi:Rn?.toFixed(1),stoch:Sn?.toFixed(1),
+    macdHist:Mn.hist?.toFixed(4),bb:Bn,sr,bSup,bRes,
+    price:price.toFixed(ASSETS[state.asset].dec)};
+}
+
+// ═══════════════════════════════════════
+//  BINANCE API
+// ═══════════════════════════════════════
+async function fetchCandles(symbol) {
+  const url=`https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=1m&limit=120`;
+  const r=await fetch(url);
+  if(!r.ok)throw new Error("fail");
+  const d=await r.json();
+  return d.map(k=>({time:k[0],open:+k[1],high:+k[2],low:+k[3],close:+k[4],vol:+k[5]}));
+}
+function startWS(symbol) {
+  if(ws){try{ws.close();}catch(e){}}
+  ws=new WebSocket(`wss://stream.binance.com:9443/ws/${symbol.toLowerCase()}@trade`);
+  ws.onmessage=e=>{
+    const d=JSON.parse(e.data);
+    const p=parseFloat(d.p);
+    state.livePrice=p;
+    // Update last candle with live price
+    if(state.candles.length>0){
+      const c=[...state.candles];
+      const last={...c[c.length-1]};
+      last.close=p; last.high=Math.max(last.high,p); last.low=Math.min(last.low,p);
+      c[c.length-1]=last; state.candles=c;
+      const a=analyze(c);
+      state.liveAnalysis=a;
+      if(!state.activeTrade&&a&&a.dir!=="WAIT"){state.lockedSig=a;state.nextSig=null;}
+      else if(state.activeTrade&&a&&a.dir!=="WAIT"){state.nextSig=a;}
+      render();
+    }
+  };
+  ws.onerror=()=>{};
+  ws.onclose=()=>{ if(state.status==="live") setTimeout(()=>startWS(symbol),3000); };
+}
+
+// ═══════════════════════════════════════
+//  CHART DRAW
+// ═══════════════════════════════════════
+function drawChart() {
+  const cv=document.getElementById("chart");
+  if(!cv)return;
+  cv.width=cv.offsetWidth*window.devicePixelRatio||540;
+  cv.height=210*window.devicePixelRatio||210;
+  cv.style.width="100%"; cv.style.height="210px";
+  const ctx=cv.getContext("2d");
+  const W=cv.width,H=cv.height,RP=58*window.devicePixelRatio,BP=20*window.devicePixelRatio,TP=8*window.devicePixelRatio;
+  const cA=W-RP,hA=H-BP-TP;
+  const candles=state.candles, a=state.lockedSig||state.liveAnalysis;
+  if(!candles.length){ctx.fillStyle="#060d18";ctx.fillRect(0,0,W,H);return;}
+  const sl=candles.slice(-50);
+  const prices=sl.flatMap(c=>[c.high,c.low]);
+  let mn=Math.min(...prices),mx=Math.max(...prices);
+  const pd=(mx-mn)*.1; mn-=pd; mx+=pd;
+  const toY=p=>TP+hA-((p-mn)/(mx-mn))*hA;
+  const cW=cA/sl.length,toX=i=>i*cW+cW/2;
+  const dpr=window.devicePixelRatio||1;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle="#060d18";ctx.fillRect(0,0,W,H);
+  const dec=ASSETS[state.asset].dec;
+  for(let i=0;i<=4;i++){
+    const y=TP+(hA/4)*i,p=mx-(mx-mn)*(i/4);
+    ctx.strokeStyle="rgba(255,255,255,0.03)";ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(cA,y);ctx.stroke();
+    ctx.fillStyle="#1e3a55";ctx.font=`${8*dpr}px monospace`;
+    ctx.fillText(p.toFixed(Math.min(dec,4)),cA+3,y+3*dpr);
+  }
+  // SR zones
+  a?.sr?.support.slice(0,4).forEach(s=>{
+    const y=toY(s.price);if(y<TP||y>TP+hA)return;
+    ctx.fillStyle=`rgba(0,229,160,${Math.min(.12,.04*s.strength)})`;ctx.fillRect(0,y-4,cA,8);
+    ctx.strokeStyle=`rgba(0,229,160,${.25+s.strength*.1})`;ctx.lineWidth=s.strength>=3?1.5:1;
+    ctx.setLineDash(s.strength>=3?[]:[4,5]);
+    ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(cA,y);ctx.stroke();ctx.setLineDash([]);
+    if(s.strength>=2){ctx.fillStyle="#00e5a055";ctx.font=`${8*dpr}px monospace`;ctx.fillText(`S${s.strength}`,3,y-3);}
+  });
+  a?.sr?.resistance.slice(0,4).forEach(r=>{
+    const y=toY(r.price);if(y<TP||y>TP+hA)return;
+    ctx.fillStyle=`rgba(255,77,109,${Math.min(.12,.04*r.strength)})`;ctx.fillRect(0,y-4,cA,8);
+    ctx.strokeStyle=`rgba(255,77,109,${.25+r.strength*.1})`;ctx.lineWidth=r.strength>=3?1.5:1;
+    ctx.setLineDash(r.strength>=3?[]:[4,5]);
+    ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(cA,y);ctx.stroke();ctx.setLineDash([]);
+    if(r.strength>=2){ctx.fillStyle="#ff4d6d55";ctx.font=`${8*dpr}px monospace`;ctx.fillText(`R${r.strength}`,3,y-3);}
+  });
+  // BB
+  if(a?.bb){
+    [a.bb.upper,a.bb.mid,a.bb.lower].forEach((p,i)=>{
+      ctx.strokeStyle=i===1?"#7eb8f733":"#7eb8f722";ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(0,toY(p));ctx.lineTo(cA,toY(p));ctx.stroke();
+    });
+  }
+  // EMAs
+  const closes=sl.map(c=>c.close);
+  [[ema(closes,8),"#f0b42999",1.5],[ema(closes,21),"#7eb8f788",1.2],[ema(closes,50),"#9d7ef766",1]].forEach(([arr,col,lw])=>{
+    ctx.strokeStyle=col;ctx.lineWidth=lw*dpr;ctx.beginPath();let s=false;
+    arr.forEach((v,i)=>{if(!v)return;s?ctx.lineTo(toX(i),toY(v)):(ctx.moveTo(toX(i),toY(v)),s=true);});ctx.stroke();
+  });
+  // Volume
+  const mv=Math.max(...sl.map(c=>c.vol));
+  sl.forEach((c,i)=>{const bH=(c.vol/mv)*20*dpr;ctx.fillStyle=c.close>=c.open?"rgba(0,229,160,0.12)":"rgba(255,77,109,0.12)";ctx.fillRect(toX(i)-cW*.4,H-BP-bH,cW*.8,bH);});
+  // Candles
+  sl.forEach((c,i)=>{
+    const x=toX(i),bull=c.close>=c.open,col=bull?"#00e5a0":"#ff4d6d";
+    ctx.strokeStyle=col+"cc";ctx.lineWidth=1*dpr;
+    ctx.beginPath();ctx.moveTo(x,toY(c.high));ctx.lineTo(x,toY(c.low));ctx.stroke();
+    const y1=toY(Math.max(c.open,c.close)),bH=Math.max(1.5*dpr,Math.abs(toY(c.open)-toY(c.close)));
+    ctx.fillStyle=bull?"#00e5a0cc":"#ff4d6dcc";ctx.fillRect(x-cW*.4,y1,cW*.8,bH);
+  });
+  // Price tag
+  const last=sl[sl.length-1],py=toY(last.close);
+  const dc=state.lockedSig?.dir==="CALL"?"#00e5a0":state.lockedSig?.dir==="PUT"?"#ff4d6d":"#f0b429";
+  ctx.fillStyle=dc;ctx.fillRect(cA,py-9*dpr,RP,18*dpr);
+  ctx.fillStyle="#060d18";ctx.font=`bold ${8*dpr}px monospace`;ctx.textAlign="center";
+  ctx.fillText(last.close.toFixed(Math.min(dec,4)),cA+RP/2,py+3*dpr);ctx.textAlign="left";
+}
+
+// ═══════════════════════════════════════
+//  TRADE MANAGEMENT
+// ═══════════════════════════════════════
+function placeTrade(dir) {
+  if(state.status!=="live"||state.activeTrade||state.balance<state.amount)return;
+  if(state.lockedSig?.dir!==dir)return;
+  const last=state.candles[state.candles.length-1];
+  const cfg=ASSETS[state.asset];
+  state.activeTrade={dir,entry:last.close,amount:state.amount,
+    dur:state.duration*60,payout:cfg.payout,asset:state.asset,
+    endTime:Date.now()+state.duration*60*1000};
+  state.balance=+(state.balance-state.amount).toFixed(2);
+  state.lockedSig=null; state.nextSig=null;
+  startCountdown();
+  render();
+}
+function startCountdown() {
+  clearInterval(countTimer);
+  countTimer=setInterval(()=>{
+    if(!state.activeTrade){clearInterval(countTimer);return;}
+    const left=Math.max(0,Math.round((state.activeTrade.endTime-Date.now())/1000));
+    if(left<=0){
+      clearInterval(countTimer);
+      const last=state.candles[state.candles.length-1];
+      const won=state.activeTrade.dir==="CALL"?last.close>state.activeTrade.entry:last.close<state.activeTrade.entry;
+      const profit=won?+(state.activeTrade.amount*state.activeTrade.payout/100).toFixed(2):-state.activeTrade.amount;
+      const closed={...state.activeTrade,won,profit,closePrice:last.close.toFixed(ASSETS[state.asset].dec),t:new Date().toLocaleTimeString("ar")};
+      state.history=[closed,...state.history].slice(0,15);
+      if(won)state.balance=+(state.balance+state.activeTrade.amount+profit).toFixed(2);
+      state.activeTrade=null;
+      if(state.nextSig){state.lockedSig=state.nextSig;state.nextSig=null;}
+    }
+    render();
+  },500);
+}
+
+// ═══════════════════════════════════════
+//  RENDER
+// ═══════════════════════════════════════
+function render() {
+  const {asset,balance,amount,duration,status,lockedSig,nextSig,activeTrade,history,liveAnalysis,livePrice}=state;
+  const cfg=ASSETS[asset];
+  const sig=lockedSig;
+  const isCall=sig?.dir==="CALL",isPut=sig?.dir==="PUT";
+  const sc=isCall?"#00e5a0":isPut?"#ff4d6d":"#1e4060";
+
+  // Balance
+  document.getElementById("balanceDisplay").textContent="$"+balance.toLocaleString("en",{minimumFractionDigits:2});
+
+  // Status label
+  const sl=document.getElementById("statusLabel");
+  if(status==="live")sl.innerHTML='<span style="color:#00e5a0">● بيانات حقيقية — Binance</span>';
+  else if(status==="loading")sl.innerHTML='<span style="color:#f0b429">⟳ جاري التحميل...</span>';
+  else if(status==="error")sl.innerHTML='<span style="color:#ff4d6d">✕ فشل الاتصال — جرب مرة ثانية</span>';
+  else sl.innerHTML='اضغط START لجلب البيانات الحقيقية';
+
+  // Ticker
+  const ticker=document.getElementById("ticker");
+  ticker.style.display=status==="live"?"flex":"none";
+  if(status==="live"&&livePrice){
+    document.getElementById("livePrice").textContent=livePrice.toFixed(cfg.dec);
+    const la=liveAnalysis;
+    const tEl=document.getElementById("trendVal");
+    tEl.textContent=la?.trendBull?"↑ صاعد":la?.trendBear?"↓ هابط":"↔ جانبي";
+    tEl.style.color=la?.trendBull?"#00e5a0":la?.trendBear?"#ff4d6d":"#f0b429";
+    const rsiEl=document.getElementById("rsiVal");
+    rsiEl.textContent=la?.rsi||"—";
+    rsiEl.style.color=parseFloat(la?.rsi)<35?"#00e5a0":parseFloat(la?.rsi)>65?"#ff4d6d":"#7eb8f7";
+    const stEl=document.getElementById("stochVal");
+    stEl.textContent=la?.stoch||"—";
+    stEl.style.color=parseFloat(la?.stoch)<25?"#00e5a0":parseFloat(la?.stoch)>75?"#ff4d6d":"#7eb8f7";
+    const mEl=document.getElementById("macdVal");
+    mEl.textContent=la?.macdHist||"—";
+    mEl.style.color=parseFloat(la?.macdHist)>0?"#00e5a0":"#ff4d6d";
+    document.getElementById("scorePreview").textContent=Math.max(la?.cS||0,la?.pS||0).toFixed(1)+"/10";
+  }
+
+  // Chart trend label
+  const ct=document.getElementById("chartTrend");
+  const la=liveAnalysis;
+  ct.textContent=la?.trendBull?"↑ صاعد":la?.trendBear?"↓ هابط":"↔ جانبي";
+  ct.style.color=la?.trendBull?"#00e5a0":la?.trendBear?"#ff4d6d":"#f0b429";
+  drawChart();
+
+  // Signal card
+  const card=document.getElementById("sigCard");
+  if(activeTrade){
+    const left=Math.max(0,Math.round((activeTrade.endTime-Date.now())/1000));
+    const mm=String(Math.floor(left/60)).padStart(2,"0"),ss=String(left%60).padStart(2,"0");
+    const pct=(left/activeTrade.dur)*100;
+    const dc=activeTrade.dir==="CALL"?"#00e5a0":"#ff4d6d";
+    const livePnL=livePrice?`<div style="font-size:11px;color:${(activeTrade.dir==="CALL"?livePrice>activeTrade.entry:livePrice<activeTrade.entry)?"#00e5a0":"#ff4d6d"};font-weight:700;margin-top:4px">
+      ${(activeTrade.dir==="CALL"?livePrice>activeTrade.entry:livePrice<activeTrade.entry)?"✅ رابح حالياً":"❌ خاسر حالياً"} — ${livePrice.toFixed(cfg.dec)}
+    </div>`:"";
+    const nextBadge=nextSig?`<div style="margin-top:10px;padding:8px 12px;border-radius:10px;background:${nextSig.dir==="CALL"?"rgba(0,229,160,0.08)":"rgba(255,77,109,0.08)"};border:1px solid ${nextSig.dir==="CALL"?"#00e5a030":"#ff4d6d30"}">
+      <div style="font-size:9px;color:#1e4060;margin-bottom:2px">📋 الإشارة القادمة</div>
+      <div style="font-size:14px;font-weight:900;color:${nextSig.dir==="CALL"?"#00e5a0":"#ff4d6d"}">${nextSig.dir==="CALL"?"↑ CALL":"↓ PUT"} — ${nextSig.score} نقطة | ثقة ${nextSig.conf}%</div>
+    </div>`:"";
+    card.className="sig-card sig-active-"+(activeTrade.dir==="CALL"?"call":"put");
+    card.innerHTML=`
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <div style="font-size:13px;font-weight:900;color:${dc}">${activeTrade.dir==="CALL"?"↑ CALL":"↓ PUT"} — شغالة</div>
+        <div style="font-size:34px;font-weight:900;color:#f0b429;font-family:monospace">${mm}:${ss}</div>
+      </div>
+      <div class="prog-track"><div class="prog-fill" style="width:${pct}%;background:linear-gradient(90deg,${activeTrade.dir==="CALL"?"#003020,#00e5a0":"#300010,#ff4d6d"})"></div></div>
+      <div style="display:flex;gap:14px;font-size:10px;color:#1e4060">
+        <span>دخول: <b style="color:#7eb8f7">${activeTrade.entry.toFixed(cfg.dec)}</b></span>
+        <span>مبلغ: <b style="color:#7eb8f7">$${activeTrade.amount}</b></span>
+        <span>عائد: <b style="color:#00e5a0">+$${(activeTrade.amount*activeTrade.payout/100).toFixed(2)}</b></span>
+      </div>
+      ${livePnL}${nextBadge}`;
+  } else if(status==="idle"){
+    card.className="sig-card sig-idle";
+    card.innerHTML=`<div style="font-size:40px;margin-bottom:6px">📡</div><div style="font-size:17px;font-weight:900;color:#1e4060">اضغط START</div><div style="font-size:10px;color:#1a3550;margin-top:6px">يجلب بيانات حقيقية من Binance</div>`;
+  } else if(status==="loading"){
+    card.className="sig-card sig-loading";
+    card.innerHTML=`<div style="font-size:36px;margin-bottom:6px">⟳</div><div style="font-size:16px;font-weight:900;color:#f0b429">جاري جلب البيانات...</div><div style="font-size:10px;color:#1a3550;margin-top:6px">Binance API — بيانات حقيقية</div>`;
+  } else if(status==="error"){
+    card.className="sig-card sig-error";
+    card.innerHTML=`<div style="font-size:36px;margin-bottom:6px">⚠️</div><div style="font-size:14px;font-weight:900;color:#ff4d6d">فشل الاتصال بـ Binance</div><div style="font-size:10px;color:#1a3550;margin-top:6px">تحقق من الإنترنت</div><button onclick="retryLoad()" style="margin-top:12px;padding:8px 20px;border-radius:8px;background:#ff4d6d;color:#fff;font-weight:700;cursor:pointer">إعادة المحاولة</button>`;
+  } else if(!sig){
+    const la=liveAnalysis;
+    const checks=[
+      {l:"ترند",ok:la?.trendBull||la?.trendBear},
+      {l:"S&R",ok:la?.bSup||la?.bRes},
+      {l:"RSI",ok:parseFloat(la?.rsi)<40||parseFloat(la?.rsi)>60},
+      {l:"MACD",ok:la?.macdHist&&parseFloat(la.macdHist)!==0}
+    ];
+    card.className="sig-card sig-wait";
+    card.innerHTML=`
+      <div style="font-size:34px;margin-bottom:6px">🔍</div>
+      <div style="font-size:15px;font-weight:900;color:#1e4060">يحلل السوق الحقيقي...</div>
+      <div style="font-size:10px;color:#1a3550;margin-top:6px;line-height:1.7">${la?.waitMsg||"ينتظر 4 عوامل: ترند + دعم/مقاومة + RSI + MACD"}</div>
+      <div class="checks">${checks.map(c=>`<div class="check-item" style="background:${c.ok?"rgba(0,229,160,0.1)":"rgba(255,255,255,0.03)"};color:${c.ok?"#00e5a0":"#1e4060"};border:1px solid ${c.ok?"#00e5a030":"#0d1e30"}">${c.ok?"✅":"⬜"} ${c.l}</div>`).join("")}</div>`;
+  } else {
+    const scoreCol=sig.score>=9?"#00e5a0":sig.score>=7?"#f0b429":"#ff9944";
+    const srBadges=(sig.bSup?`<div style="padding:3px 10px;border-radius:8px;background:rgba(0,229,160,0.08);border:1px solid #00e5a030;font-size:9px;color:#00e5a0">🏗 دعم ${sig.bSup.price.toFixed(4)} (${sig.bSup.strength}×)</div>`:"")
+      +(sig.bRes?`<div style="padding:3px 10px;border-radius:8px;background:rgba(255,77,109,0.08);border:1px solid #ff4d6d30;font-size:9px;color:#ff4d6d">🏗 مقاومة ${sig.bRes.price.toFixed(4)} (${sig.bRes.strength}×)</div>`:"");
+    card.className="sig-card sig-"+(isCall?"call":"put");
+    card.innerHTML=`
+      <div style="display:inline-block;padding:4px 16px;border-radius:20px;margin-bottom:8px;background:${sc}22;border:1px solid ${sc}44;font-size:12px;font-weight:900;color:${sc}">🎯 ثقة ${sig.conf}%</div>
+      <div style="font-size:48px;font-weight:900;color:${sc};text-shadow:0 0 50px ${sc};line-height:1;margin-bottom:4px">${isCall?"↑ CALL":"↓ PUT"}</div>
+      <div style="font-size:11px;font-weight:700;color:${isCall?"#00a060":"#cc2244"};margin-bottom:12px">🔒 محجوزة — ${isCall?"اضغط CALL الأخضر":"اضغط PUT الأحمر"}</div>
+      <div class="score-bar-wrap">
+        <div style="display:flex;justify-content:space-between;font-size:10px;margin-bottom:4px">
+          <span style="color:#1e4060">قوة الإشارة</span>
+          <span style="color:${scoreCol};font-weight:900">${sig.score}/10</span>
+        </div>
+        <div class="score-bar-track"><div class="score-bar-fill" style="width:${(sig.score/10)*100}%;background:linear-gradient(90deg,${isCall?"#003020,#00e5a0":"#500020,#ff4d6d"})"></div></div>
+      </div>
+      <div class="reasons">${sig.reasons.slice(0,5).map(r=>`<div class="reason-item" style="color:${isCall?"#00a060":"#cc3355"}">${r}</div>`).join("")}</div>
+      ${srBadges?`<div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap">${srBadges}</div>`:""}`;
+  }
+
+  // Buttons
+  const sb=document.getElementById("startBtn");
+  if(status==="live"){sb.style.background="#1a2a3a";sb.style.color="#7eb8f7";sb.style.boxShadow="none";sb.style.border="2px solid #2a4a6040";sb.textContent="■  إيقاف";}
+  else if(status==="loading"){sb.style.background="#1a2a1a";sb.style.color="#00e5a0";sb.style.boxShadow="none";sb.style.border="2px solid #00e5a020";sb.textContent="⟳  جاري التحميل...";}
+  else{sb.style.background="#00e5a0";sb.style.color="#060c18";sb.style.boxShadow="0 0 22px #00e5a040";sb.style.border="none";sb.textContent="📡  START — بيانات حقيقية";}
+
+  const callActive=status==="live"&&!activeTrade&&sig?.dir==="CALL";
+  const putActive=status==="live"&&!activeTrade&&sig?.dir==="PUT";
+  const callBtn=document.getElementById("callBtn");
+  const putBtn=document.getElementById("putBtn");
+  callBtn.className="call-btn"+(callActive?" active":"");
+  putBtn.className="put-btn"+(putActive?" active":"");
+  callBtn.style.cursor=callActive?"pointer":"not-allowed";
+  putBtn.style.cursor=putActive?"pointer":"not-allowed";
+
+  // History
+  const hs=document.getElementById("historySection");
+  if(history.length>0){
+    hs.style.display="block";
+    const wins=history.filter(h=>h.won).length;
+    const pnl=history.reduce((s,h)=>s+h.profit,0).toFixed(2);
+    const wr=history.length?((wins/history.length)*100).toFixed(0):"-";
+    document.getElementById("histStats").innerHTML=[
+      {l:"صفقات",v:history.length,c:"#7eb8f7"},
+      {l:"فوز ✅",v:wins,c:"#00e5a0"},
+      {l:"خسارة",v:history.length-wins,c:"#ff4d6d"},
+      {l:"Win%",v:wr+"%",c:parseFloat(wr)>=60?"#00e5a0":"#ff4d6d"},
+      {l:"PnL",v:(parseFloat(pnl)>=0?"+":"")+"$"+pnl,c:parseFloat(pnl)>=0?"#00e5a0":"#ff4d6d"}
+    ].map(({l,v,c})=>`<div><div class="hist-stat-val" style="color:${c}">${v}</div><div class="hist-stat-lbl">${l}</div></div>`).join("");
+    document.getElementById("histRows").innerHTML=history.slice(0,6).map(h=>`
+      <div class="hist-row">
+        <span style="color:${h.dir==="CALL"?"#00e5a0":"#ff4d6d"};font-weight:900">${h.dir==="CALL"?"↑":"↓"} ${h.dir}</span>
+        <span style="color:#1e4060;font-size:9px">${h.asset}</span>
+        <span style="color:#1a3550;font-size:8px">${h.dur/60}د</span>
+        <span style="color:${h.won?"#00e5a0":"#ff4d6d"};font-weight:900">${h.won?"+$"+h.profit:"-$"+h.amount}</span>
+        <span style="color:#1a3550;font-size:8px">${h.t}</span>
+      </div>`).join("");
+  } else hs.style.display="none";
+}
+
+// ═══════════════════════════════════════
+//  CONTROLS
+// ═══════════════════════════════════════
+async function toggleStart() {
+  if(state.status==="live"){
+    state.status="idle"; if(ws)try{ws.close();}catch(e){}
+    clearInterval(fetchTimer); state.candles=[]; state.lockedSig=null; state.livePrice=null; render(); return;
+  }
+  if(state.status==="loading")return;
+  retryLoad();
+}
+async function retryLoad() {
+  state.status="loading"; render();
+  try {
+    const data=await fetchCandles(ASSETS[state.asset].symbol);
+    state.candles=data; state.liveAnalysis=analyze(data);
+    state.status="live"; state.lockedSig=null; state.nextSig=null;
+    startWS(ASSETS[state.asset].symbol);
+    clearInterval(fetchTimer);
+    fetchTimer=setInterval(async()=>{
+      try{const d=await fetchCandles(ASSETS[state.asset].symbol);state.candles=d;}catch(e){}
+    },60000);
+    render();
+  } catch(e) { state.status="error"; render(); }
+}
+
+// ═══════════════════════════════════════
+//  INIT UI
+// ═══════════════════════════════════════
+// Asset buttons
+const ab=document.getElementById("assetBtns");
+Object.keys(ASSETS).forEach(k=>{
+  const b=document.createElement("button");
+  b.className="asset-btn"+(k===state.asset?" active":"");
+  b.innerHTML=k+` <span style="font-size:8px;opacity:.6">${ASSETS[k].type==="crypto"?"₿":"💱"}</span>`;
+  b.onclick=()=>{
+    state.asset=k;
+    document.querySelectorAll(".asset-btn").forEach(x=>x.className="asset-btn");
+    b.className="asset-btn active";
+    if(state.status==="live"){
+      if(ws)try{ws.close();}catch(e){}
+      state.candles=[]; state.lockedSig=null; state.livePrice=null;
+      retryLoad();
+    }
+  };
+  ab.appendChild(b);
+});
+
+// Duration buttons
+document.getElementById("durBtns").querySelectorAll(".dur-btn").forEach(b=>{
+  b.onclick=()=>{
+    state.duration=parseInt(b.dataset.val);
+    document.querySelectorAll(".dur-btn").forEach(x=>x.className="dur-btn");
+    b.className="dur-btn active";
+  };
+});
+
+// Amount buttons
+document.getElementById("amtBtns").querySelectorAll(".amt-btn").forEach(b=>{
+  b.onclick=()=>{
+    state.amount=parseInt(b.dataset.val);
+    document.querySelectorAll(".amt-btn").forEach(x=>x.className="amt-btn");
+    b.className="amt-btn active";
+  };
+});
+
+// Resize chart
+window.addEventListener("resize",drawChart);
+render();
+</script>
+</body>
+</html>
